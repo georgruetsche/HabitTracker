@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Habits — Habit Tracker</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #24251f;
+      background: #f6f5f0;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #85867d;
+      --line: #e9e8e1;
+      --green: #526b4c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    button, input { font: inherit; }
+
+    button { cursor: pointer; }
+
+    .page { width: min(100% - 40px, 900px); margin: 0 auto; padding: 48px 0 64px; }
+
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      color: white;
+      background: var(--green);
+      font-size: 21px;
+    }
+
+    .brand-name { font-family: Georgia, serif; font-size: 20px; letter-spacing: -.3px; }
+    .brand-note { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+    .today-label { color: var(--muted); font-size: 13px; }
+
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 46px); font-weight: 500; letter-spacing: -1.5px; }
+    .intro { margin: 9px 0 28px; color: var(--muted); font-size: 15px; }
+
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 22px; }
+
+    .day {
+      padding: 12px 4px 11px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: #64655e;
+      background: #fff;
+      text-align: center;
+      transition: .15s ease;
+    }
+
+    .day:hover { border-color: #b7c3ae; }
+    .day.selected { border-color: var(--green); color: white; background: var(--green); }
+    .day-name { display: block; font-size: 11px; }
+    .day-number { display: block; margin-top: 6px; font-size: 17px; font-weight: 600; }
+    .day-dot { display: block; width: 4px; height: 4px; margin: 5px auto -9px; border-radius: 50%; background: #b9c9ae; }
+    .day.selected .day-dot { background: white; }
+
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 17px 20px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #eeefe8;
+    }
+
+    .summary-title { font-family: Georgia, serif; font-size: 17px; }
+    .summary-subtitle { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .progress { color: var(--green); font-size: 14px; font-weight: 700; }
+
+    .habit-list { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: #fff; }
+
+    .habit {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 76px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .habit:last-child { border-bottom: 0; }
+    .habit-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 13px; font-size: 19px; }
+    .habit-info { min-width: 0; flex: 1; }
+    .habit-name { font-size: 14px; font-weight: 650; }
+    .habit-meta { margin-top: 5px; color: var(--muted); font-size: 12px; }
+
+    .check {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border: 1.5px solid #dedfd8;
+      border-radius: 50%;
+      color: white;
+      background: white;
+      font-size: 16px;
+      transition: .15s ease;
+    }
+
+    .check:hover { border-color: var(--green); }
+    .check.done { border-color: var(--green); background: var(--green); }
+    .empty { padding: 38px 20px; color: var(--muted); text-align: center; font-size: 14px; }
+
+    .add-row { display: flex; gap: 10px; margin-top: 14px; }
+    .add-row input {
+      min-width: 0;
+      flex: 1;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      background: white;
+    }
+    .add-row input:focus { border-color: #9baa91; }
+    .add-row button { padding: 0 18px; border: 0; border-radius: 12px; color: white; background: var(--green); font-weight: 600; }
+    .add-row button:hover { background: #40583b; }
+
+    footer { margin-top: 18px; color: #999a91; text-align: center; font-size: 11px; }
+
+    @media (max-width: 540px) {
+      .page { width: min(100% - 28px, 900px); padding-top: 28px; }
+      .week { gap: 5px; }
+      .day { border-radius: 11px; }
+      .habit { padding: 12px 14px; }
+      .summary { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main class="page">
+      <header>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">✳</div>
+          <div>
+            <div class="brand-name">little habits</div>
+            <div class="brand-note">small steps, every day</div>
+          </div>
+        </div>
+        <div class="today-label">{{ formatLongDate(today) }}</div>
+      </header>
+
+      <h1>A little better, daily.</h1>
+      <p class="intro">Show up for the things that matter to you.</p>
+
+      <section class="week" aria-label="Choose a day">
+        <button
+          v-for="day in week"
+          :key="day.key"
+          class="day"
+          :class="{ selected: selectedDate === day.key }"
+          :aria-pressed="selectedDate === day.key"
+          @click="selectedDate = day.key"
+        >
+          <span class="day-name">{{ day.label }}</span>
+          <span class="day-number">{{ day.number }}</span>
+          <span v-if="completedCount(day.key)" class="day-dot"></span>
+        </button>
+      </section>
+
+      <section class="summary">
+        <div>
+          <div class="summary-title">{{ selectedDate === today ? 'Today’s progress' : formatLongDate(selectedDate) }}</div>
+          <div class="summary-subtitle">A little consistency goes a long way.</div>
+        </div>
+        <div class="progress">{{ completedCount(selectedDate) }} / {{ habits.length }} done</div>
+      </section>
+
+      <section class="habit-list" aria-label="Your habits">
+        <div v-if="habits.length === 0" class="empty">Add your first habit below to get started.</div>
+        <article v-for="habit in habits" :key="habit.id" class="habit">
+          <div class="habit-icon" :style="{ background: habit.tint }" aria-hidden="true">{{ habit.icon }}</div>
+          <div class="habit-info">
+            <div class="habit-name">{{ habit.name }}</div>
+            <div class="habit-meta">{{ weeklyCount(habit) }} of 7 days this week</div>
+          </div>
+          <button
+            class="check"
+            :class="{ done: isComplete(habit, selectedDate) }"
+            :aria-label="(isComplete(habit, selectedDate) ? 'Mark incomplete: ' : 'Mark complete: ') + habit.name"
+            :aria-pressed="isComplete(habit, selectedDate)"
+            @click="toggleHabit(habit)"
+          >{{ isComplete(habit, selectedDate) ? '✓' : '' }}</button>
+        </article>
+      </section>
+
+      <form class="add-row" @submit.prevent="addHabit">
+        <input v-model="newHabit" maxlength="40" aria-label="New habit name" placeholder="Add a new habit..." required>
+        <button type="submit">＋ Add habit</button>
+      </form>
+
+      <footer>Your habits are saved privately in this browser.</footer>
+    </main>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+    const STORAGE_KEY = 'little-habits-v1';
+
+    function dateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function startOfWeek(date) {
+      const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      return monday;
+    }
+
+    function loadHabits() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (error) {
+          console.warn('Could not read saved habits; starting with examples.', error);
+        }
+      }
+
+      return [
+        { id: 1, name: 'Drink a glass of water', icon: '💧', tint: '#eaf3f7', completedDates: [] },
+        { id: 2, name: 'Read for 10 minutes', icon: '📖', tint: '#f4eee4', completedDates: [] },
+        { id: 3, name: 'Get outside for a walk', icon: '🌿', tint: '#edf2e8', completedDates: [] }
+      ];
+    }
+
+    createApp({
+      data() {
+        const today = dateKey(new Date());
+        return {
+          today,
+          selectedDate: today,
+          habits: loadHabits(),
+          newHabit: '',
+          icons: ['✨', '🧘', '🏃', '📝', '🎨', '🥗', '🌱']
+        };
+      },
+      computed: {
+        week() {
+          const monday = startOfWeek(new Date(`${this.today}T12:00:00`));
+          return Array.from({ length: 7 }, (_, index) => {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + index);
+            return {
+              key: dateKey(date),
+              label: new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(date),
+              number: date.getDate()
+            };
+          });
+        }
+      },
+      watch: {
+        habits: {
+          deep: true,
+          handler(habits) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+          }
+        }
+      },
+      methods: {
+        formatLongDate(key) {
+          return new Intl.DateTimeFormat(undefined, {
+            weekday: 'long', month: 'long', day: 'numeric'
+          }).format(new Date(`${key}T12:00:00`));
+        },
+        isComplete(habit, key) {
+          return habit.completedDates.includes(key);
+        },
+        completedCount(key) {
+          return this.habits.filter(habit => this.isComplete(habit, key)).length;
+        },
+        weeklyCount(habit) {
+          return this.week.filter(day => this.isComplete(habit, day.key)).length;
+        },
+        toggleHabit(habit) {
+          if (this.isComplete(habit, this.selectedDate)) {
+            habit.completedDates = habit.completedDates.filter(key => key !== this.selectedDate);
+          } else {
+            habit.completedDates.push(this.selectedDate);
+          }
+        },
+        addHabit() {
+          const name = this.newHabit.trim();
+          if (!name) return;
+          this.habits.push({
+            id: Date.now(),
+            name,
+            icon: this.icons[this.habits.length % this.icons.length],
+            tint: ['#f3edf6', '#edf2e8', '#f7efe5', '#eaf3f7'][this.habits.length % 4],
+            completedDates: []
+          });
+          this.newHabit = '';
+        }
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
